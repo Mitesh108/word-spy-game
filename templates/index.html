@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0d0d1a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Word Spy" />
+  <title>Word Spy 🕵️</title>
+  <link rel="manifest" href="/static/manifest.json" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN 1 — HOME
+═══════════════════════════════════════════════════════════ -->
+<div id="screen-home" class="screen active">
+  <div class="bg-particles" id="particles"></div>
+  <div class="home-content">
+    <div class="logo-wrap">
+      <div class="logo-icon">🕵️</div>
+      <h1 class="logo-title">Word Spy</h1>
+      <p class="logo-sub">The Multiplayer Imposter Game</p>
+    </div>
+
+    <div class="card home-card">
+      <div class="input-group">
+        <label>Your Name</label>
+        <input type="text" id="player-name" placeholder="Enter your name…" maxlength="20" autocomplete="off" />
+      </div>
+
+      <div class="tab-row">
+        <button class="tab-btn active" id="tab-create" onclick="switchTab('create')">Create Room</button>
+        <button class="tab-btn" id="tab-join" onclick="switchTab('join')">Join Room</button>
+      </div>
+
+      <div id="panel-create">
+        <button class="btn btn-primary btn-full" onclick="createRoom()">
+          <span>🎮</span> Create New Game
+        </button>
+      </div>
+
+      <div id="panel-join" style="display:none">
+        <div class="input-group">
+          <label>Room Code</label>
+          <input type="text" id="room-code-input" placeholder="Enter 4-letter code…"
+                 maxlength="4" autocomplete="off" style="text-transform:uppercase;letter-spacing:6px;font-size:1.4rem;text-align:center" />
+        </div>
+        <button class="btn btn-secondary btn-full" onclick="joinRoom()">
+          <span>🚪</span> Join Game
+        </button>
+      </div>
+
+      <div id="home-error" class="error-msg" style="display:none"></div>
+    </div>
+
+    <p class="home-hint">Play with friends on the same WiFi or share the link!</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN 2 — LOBBY
+═══════════════════════════════════════════════════════════ -->
+<div id="screen-lobby" class="screen">
+  <div class="screen-header">
+    <div class="room-code-badge">
+      <span class="room-code-label">Room Code</span>
+      <span class="room-code-value" id="lobby-code">----</span>
+      <button class="copy-btn" onclick="copyRoomCode()" title="Copy code">📋</button>
+    </div>
+  </div>
+
+  <div class="screen-body">
+    <h2 class="section-title">Players <span id="player-count" class="badge">0</span></h2>
+    <div id="lobby-players" class="players-grid"></div>
+
+    <div id="lobby-host-controls" style="display:none">
+      <div class="info-box">
+        <span>⚡</span> Need at least <strong>3 players</strong> to start
+      </div>
+      <button class="btn btn-primary btn-full btn-large" id="start-btn" onclick="startGame()" disabled>
+        🚀 Start Game
+      </button>
+    </div>
+
+    <div id="lobby-waiting-msg" class="waiting-msg" style="display:none">
+      <div class="pulse-dot"></div>
+      Waiting for host to start the game…
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN 3 — WORD ENTRY (Organiser only) — 2-step flow
+═══════════════════════════════════════════════════════════ -->
+<div id="screen-word-entry" class="screen">
+  <div class="screen-header">
+    <div class="round-badge">Round <span id="we-round">1</span> / <span id="we-total">1</span></div>
+  </div>
+  <div class="screen-body">
+
+    <!-- Role banner -->
+    <div class="role-reveal organiser-reveal">
+      <div class="role-icon">👑</div>
+      <h2>You are the <span class="highlight-text">Organiser</span></h2>
+    </div>
+
+    <!-- STEP 1: Pick the Imposter -->
+    <div id="we-step1">
+      <p class="step-label"><span class="step-num">1</span> Secretly pick the <strong>Imposter</strong></p>
+      <p class="step-hint">Tap a player card — only you can see this choice!</p>
+      <div id="we-player-list" class="we-player-grid"></div>
+      <div id="we-step1-error" class="error-msg" style="display:none"></div>
+      <button class="btn btn-primary btn-full" style="margin-top:12px" onclick="weStep1Next()">
+        Next: Enter Words →
+      </button>
+    </div>
+
+    <!-- STEP 2: Enter two words -->
+    <div id="we-step2" style="display:none">
+      <p class="step-label"><span class="step-num">2</span> Enter the two words</p>
+      <div class="selected-imposter-banner" id="we-selected-banner"></div>
+
+      <div class="card word-entry-card">
+        <div class="input-group">
+          <label>🎭 Word for the <strong>Imposter</strong> <span class="label-hint">(misleading word)</span></label>
+          <input type="text" id="imposter-word-input" placeholder="e.g. Cat (when real word is Dog)"
+                 maxlength="50" autocomplete="off" />
+        </div>
+        <div class="input-group">
+          <label>🌍 Word for <strong>Everyone Else</strong> <span class="label-hint">(the real word)</span></label>
+          <input type="text" id="real-word-input" placeholder="e.g. Dog, Pizza, Guitar…"
+                 maxlength="50" autocomplete="off" />
+        </div>
+        <div class="word-tip">
+          💡 <strong>Tip:</strong> Make the imposter's word similar but different — e.g. real=<em>Lion</em>, imposter=<em>Tiger</em>
+        </div>
+        <button class="btn btn-primary btn-full btn-large" onclick="submitWords()">
+          🔐 Send Words &amp; Start Discussion
+        </button>
+        <button class="btn btn-ghost btn-full" style="margin-top:8px" onclick="weGoBack()">
+          ← Change Imposter
+        </button>
+        <div id="word-error" class="error-msg" style="display:none"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN 4 — WAITING FOR WORD
+═══════════════════════════════════════════════════════════ -->
+<div id="screen-waiting-word" class="screen">
+  <div class="screen-header">
+    <div class="round-badge">Round <span id="ww-round">1</span> / <span id="ww-total">1</span></div>
+  </div>
+  <div class="screen-body center-content">
+    <div class="waiting-organiser">
+      <div class="spinner-ring"></div>
+      <h2>Waiting for <span id="ww-organiser-name" class="highlight-text">Organiser</span></h2>
+      <p>The organiser is secretly picking the imposter and choosing words…</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN 5 — DISCUSSION
+═══════════════════════════════════════════════════════════ -->
+<div id="screen-discussion" class="screen">
+  <div class="screen-header">
+    <div class="round-badge">Round <span id="disc-round">1</span> / <span id="disc-total">1</span></div>
+    <div class="word-display-header">
+      <span class="word-label">The Word</span>
+      <span class="word-value" id="disc-word">---</span>
+    </div>
+  </div>
+
+  <div class="screen-body">
+    <!-- Organiser info bar (shows both words to organiser) -->
+    <div id="disc-organiser-info" class="disc-organiser-info" style="display:none">
+      <span class="doi-label">You gave:</span>
+      <span class="doi-item">🌍 Real: <strong id="doi-real-word">---</strong></span>
+      <span class="doi-sep">|</span>
+      <span class="doi-item">🎭 Imposter: <strong id="doi-imposter-word">---</strong></span>
+    </div>
+
+    <!-- Voice messages feed -->
+    <div id="voice-feed" class="voice-feed">
+      <div class="voice-feed-empty">
+        <span>🎙️</span>
+        <p>Hold the mic button to record a voice hint!</p>
+      </div>
+    </div>
+
+    <!-- Voice recording controls -->
+    <div class="voice-controls">
+      <div id="recording-indicator" class="recording-indicator" style="display:none">
+        <div class="rec-dot"></div> Recording…
+      </div>
+      <button id="mic-btn" class="mic-btn"
+              ontouchstart="startRecording(event)" ontouchend="stopRecording(event)"
+              onmousedown="startRecording(event)" onmouseup="stopRecording(event)"
+              onmouseleave="stopRecording(event)">
+        🎙️
+      </button>
+      <p class="mic-hint">Hold to record</p>
+    </div>
+
+    <!-- Organiser end discussion button -->
+    <div id="end-discussion-wrap" style="display:none">
+      <button class="btn btn-danger btn-full" onclick="endDiscussion()">
+        🛑 End Discussion &amp; Start Voting
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN 6 — COUNTDOWN (3-2-1)
+═══════════════════════════════════════════════════════════ -->
+<div id="screen-countdown" class="screen">
+  <div class="screen-body center-content">
+    <p class="countdown-label">Voting starts in…</p>
+    <div class="countdown-number" id="countdown-num">3</div>
+    <p class="countdown-sub">Get ready to vote!</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN 7 — VOTING
+═══════════════════════════════════════════════════════════ -->
+<div id="screen-voting" class="screen">
+  <div class="screen-header">
+    <h2 class="voting-title">🗳️ Who is the Imposter?</h2>
+    <div class="vote-timer-wrap">
+      <div class="vote-timer-bar">
+        <div class="vote-timer-fill" id="vote-timer-fill"></div>
+      </div>
+      <span class="vote-timer-num" id="vote-timer-num">10</span>
+    </div>
+    <div class="votes-progress" id="votes-progress">0 / 0 voted</div>
+  </div>
+
+  <div class="screen-body">
+    <div id="voting-players" class="voting-grid"></div>
+    <div id="voted-msg" class="voted-confirmation" style="display:none">
+      <span>✅</span> Vote submitted! Waiting for others…
+    </div>
+    <div id="organiser-voting-msg" class="organiser-msg" style="display:none">
+      <span>👑</span> You are the organiser — sit back and watch!
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN 8 — RESULTS
+═══════════════════════════════════════════════════════════ -->
+<div id="screen-results" class="screen">
+  <div class="screen-header">
+    <h2 class="results-title">Round Results</h2>
+  </div>
+  <div class="screen-body">
+
+    <!-- Imposter reveal -->
+    <div class="imposter-reveal" id="imposter-reveal-card">
+      <div class="imposter-label">The Imposter Was…</div>
+      <div class="imposter-avatar" id="result-imposter-emoji">🕵️</div>
+      <div class="imposter-name" id="result-imposter-name">???</div>
+      <div class="imposter-word">Word: <strong id="result-word">---</strong></div>
+    </div>
+
+    <!-- Vote breakdown -->
+    <h3 class="section-title" style="margin-top:1.2rem">Votes</h3>
+    <div id="vote-breakdown" class="vote-breakdown"></div>
+
+    <!-- Scoreboard -->
+    <h3 class="section-title" style="margin-top:1.2rem">Scores</h3>
+    <div id="results-scoreboard" class="scoreboard"></div>
+
+    <!-- Next round / game over button (host only) -->
+    <div id="results-host-btn" style="display:none;margin-top:1rem">
+      <button class="btn btn-primary btn-full btn-large" id="next-round-btn" onclick="nextRound()">
+        ▶️ Next Round
+      </button>
+    </div>
+    <div id="results-waiting-msg" class="waiting-msg" style="display:none">
+      <div class="pulse-dot"></div> Waiting for host to continue…
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN 9 — GAME OVER
+═══════════════════════════════════════════════════════════ -->
+<div id="screen-gameover" class="screen">
+  <div class="screen-body center-content">
+    <div class="confetti-wrap" id="confetti-wrap"></div>
+
+    <div class="gameover-trophy">🏆</div>
+    <h2 class="gameover-title">Game Over!</h2>
+
+    <div class="winner-card">
+      <div class="winner-emoji" id="go-winner-emoji">🦊</div>
+      <div class="winner-name" id="go-winner-name">Player</div>
+      <div class="winner-label">WINNER</div>
+    </div>
+
+    <h3 class="section-title" style="margin-top:1.5rem">Final Scores</h3>
+    <div id="final-scoreboard" class="scoreboard"></div>
+
+    <div id="gameover-host-btns" style="display:none;margin-top:1.5rem">
+      <button class="btn btn-primary btn-full btn-large" onclick="playAgain()">
+        🔄 Play Again
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     TOAST NOTIFICATION
+═══════════════════════════════════════════════════════════ -->
+<div id="toast" class="toast" style="display:none"></div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCRIPTS
+═══════════════════════════════════════════════════════════ -->
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script src="/static/js/voice.js"></script>
+<script src="/static/js/socket-handler.js"></script>
+<script src="/static/js/app.js"></script>
+
+</body>
+</html>
